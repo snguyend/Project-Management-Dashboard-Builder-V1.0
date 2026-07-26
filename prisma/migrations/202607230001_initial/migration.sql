@@ -1,0 +1,1 @@
+-- Generated from prisma/schema.prisma by Prisma Migrate.
