@@ -1,0 +1,5 @@
+import Link from "next/link";
+
+export default function ForbiddenPage() {
+  return <main className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center"><p className="text-xs font-semibold text-muted">S15 · 403</p><h1 className="text-2xl font-semibold">Access denied</h1><p className="max-w-md text-sm text-muted">Your organization role does not permit this action.</p><Link className="mt-3 text-sm font-semibold text-accent hover:underline" href="/dashboard">Return to dashboard</Link></main>;
+}

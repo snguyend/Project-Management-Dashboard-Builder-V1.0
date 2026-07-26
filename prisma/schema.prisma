@@ -1,0 +1,255 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  PM
+  CONTRIBUTOR
+  VIEWER
+}
+
+enum ProjectStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  BLOCKED
+  DONE
+}
+
+enum RiskStatus {
+  OPEN
+  MITIGATING
+  CLOSED
+}
+
+enum ImportStatus {
+  PENDING
+  VALIDATED
+  FAILED
+  COMMITTED
+}
+
+model Organization {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String
+  createdAt   DateTime     @default(now()) @db.Timestamptz(6)
+  teams       Team[]
+  memberships Membership[]
+  projects    Project[]
+  tasks       Task[]
+  risks       Risk[]
+  resources   Resource[]
+  budgetLines BudgetLine[]
+  imports     Import[]
+}
+
+model Team {
+  id          String       @id @default(uuid()) @db.Uuid
+  orgId       String       @db.Uuid
+  name        String
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  memberships Membership[]
+
+  @@index([orgId])
+}
+
+model User {
+  id                   String       @id @db.Uuid
+  email                String       @unique
+  fullName             String
+  memberships          Membership[]
+  imports              Import[]
+  updatedProjects      Project[]    @relation("ProjectUpdatedBy")
+  updatedTasks         Task[]       @relation("TaskUpdatedBy")
+  updatedRisks         Risk[]       @relation("RiskUpdatedBy")
+  updatedResources     Resource[]   @relation("ResourceUpdatedBy")
+  updatedBudgetLines   BudgetLine[] @relation("BudgetLineUpdatedBy")
+}
+
+model Membership {
+  id           String       @id @default(uuid()) @db.Uuid
+  userId       String       @db.Uuid
+  orgId        String       @db.Uuid
+  teamId       String?      @db.Uuid
+  role         Role
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  team         Team?        @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, orgId])
+  @@index([orgId, role])
+  @@index([teamId])
+}
+
+model Project {
+  id              String        @id @default(uuid()) @db.Uuid
+  orgId           String        @db.Uuid
+  code            String
+  name            String
+  status          ProjectStatus
+  manager         String
+  startDate       DateTime      @db.Date
+  endDate         DateTime      @db.Date
+  plannedBudget   Decimal       @db.Decimal(14, 2)
+  percentComplete Int?
+  createdAt       DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime      @updatedAt @db.Timestamptz(6)
+  updatedBy       String?       @db.Uuid
+  importId        String?       @db.Uuid
+  organization    Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  updater         User?         @relation("ProjectUpdatedBy", fields: [updatedBy], references: [id], onDelete: SetNull)
+  import          Import?       @relation(fields: [importId], references: [id], onDelete: SetNull)
+  tasks           Task[]
+  risks           Risk[]
+  resources       Resource[]
+  budgetLines     BudgetLine[]
+
+  @@unique([orgId, code])
+  @@index([orgId, status])
+  @@index([importId])
+}
+
+model Task {
+  id              String       @id @default(uuid()) @db.Uuid
+  orgId           String       @db.Uuid
+  projectId       String       @db.Uuid
+  code            String
+  name            String
+  status          TaskStatus
+  percentComplete Int?
+  startDate       DateTime     @db.Date
+  dueDate         DateTime     @db.Date
+  owner           String?
+  createdAt       DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime     @updatedAt @db.Timestamptz(6)
+  updatedBy       String?      @db.Uuid
+  importId        String?      @db.Uuid
+  organization    Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  project         Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  updater         User?        @relation("TaskUpdatedBy", fields: [updatedBy], references: [id], onDelete: SetNull)
+  import          Import?      @relation(fields: [importId], references: [id], onDelete: SetNull)
+
+  @@unique([orgId, code])
+  @@index([projectId])
+  @@index([orgId, dueDate])
+  @@index([importId])
+}
+
+model Risk {
+  id           String       @id @default(uuid()) @db.Uuid
+  orgId        String       @db.Uuid
+  projectId    String       @db.Uuid
+  code         String
+  title        String
+  probability  Int
+  impact       Int
+  status       RiskStatus
+  mitigation   String?
+  createdAt    DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(6)
+  updatedBy    String?      @db.Uuid
+  importId     String?      @db.Uuid
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  updater      User?        @relation("RiskUpdatedBy", fields: [updatedBy], references: [id], onDelete: SetNull)
+  import       Import?      @relation(fields: [importId], references: [id], onDelete: SetNull)
+
+  @@unique([orgId, code])
+  @@index([projectId])
+  @@index([orgId, status])
+  @@index([importId])
+}
+
+model Resource {
+  id            String       @id @default(uuid()) @db.Uuid
+  orgId         String       @db.Uuid
+  projectId     String       @db.Uuid
+  code          String
+  name          String
+  role          String
+  allocationPct Int
+  startDate     DateTime?    @db.Date
+  endDate       DateTime?    @db.Date
+  createdAt     DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime     @updatedAt @db.Timestamptz(6)
+  updatedBy     String?      @db.Uuid
+  importId      String?      @db.Uuid
+  organization  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  project       Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  updater       User?        @relation("ResourceUpdatedBy", fields: [updatedBy], references: [id], onDelete: SetNull)
+  import        Import?      @relation(fields: [importId], references: [id], onDelete: SetNull)
+
+  @@unique([orgId, code])
+  @@index([projectId])
+  @@index([importId])
+}
+
+model BudgetLine {
+  id           String       @id @default(uuid()) @db.Uuid
+  orgId        String       @db.Uuid
+  projectId    String       @db.Uuid
+  code         String
+  category     String
+  planned      Decimal      @db.Decimal(14, 2)
+  actual       Decimal      @db.Decimal(14, 2)
+  forecast     Decimal      @db.Decimal(14, 2)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(6)
+  updatedBy    String?      @db.Uuid
+  importId     String?      @db.Uuid
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  updater      User?        @relation("BudgetLineUpdatedBy", fields: [updatedBy], references: [id], onDelete: SetNull)
+  import       Import?      @relation(fields: [importId], references: [id], onDelete: SetNull)
+
+  @@unique([orgId, code])
+  @@index([projectId])
+  @@index([importId])
+}
+
+model Import {
+  id          String        @id @default(uuid()) @db.Uuid
+  orgId       String        @db.Uuid
+  userId      String        @db.Uuid
+  filename    String
+  status      ImportStatus
+  counts      Json
+  createdAt   DateTime      @default(now()) @db.Timestamptz(6)
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user        User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  errors      ImportError[]
+  projects    Project[]
+  tasks       Task[]
+  risks       Risk[]
+  resources   Resource[]
+  budgetLines BudgetLine[]
+
+  @@index([orgId, createdAt(sort: Desc)])
+  @@index([userId])
+}
+
+model ImportError {
+  id       String @id @default(uuid()) @db.Uuid
+  importId String @db.Uuid
+  sheet    String
+  row      Int
+  column   String
+  code     String
+  message  String
+  import   Import @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@index([importId])
+}
