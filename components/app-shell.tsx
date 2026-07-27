@@ -47,8 +47,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const sidebar = (
     <aside
       className={cn(
-        "flex h-full flex-col border-r bg-surface transition-[width]",
-        collapsed ? "w-16" : "w-60",
+        "flex h-screen flex-col border-r bg-surface transition-[width] duration-200",
+        collapsed ? "w-14" : "w-52",
       )}
     >
       <div className="flex h-14 items-center border-b px-3">
@@ -57,7 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         {!collapsed && <span className="ml-3 text-sm font-semibold">Project Management</span>}
       </div>
-      <nav aria-label="Primary" className="flex-1 space-y-1 overflow-y-auto p-2">
+      <nav aria-label="Primary" className="flex-1 space-y-0.5 overflow-y-auto p-2">
         {navigation.map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (
@@ -67,7 +67,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               title={collapsed ? item.label : undefined}
               onClick={() => setMobileOpen(false)}
               className={cn(
-                "group flex h-11 items-center gap-3 rounded-md px-2.5 text-sm text-foreground transition-all duration-200 hover:translate-x-0.5 hover:bg-surface-muted",
+                "group flex h-10 items-center gap-3 rounded-md px-2.5 text-sm text-foreground transition-all duration-200 hover:translate-x-0.5 hover:bg-surface-muted",
                 active && "bg-surface-muted font-semibold",
               )}
             >
@@ -81,7 +81,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="my-3 border-t" />
         <Link
           href="/settings/members"
-          className="group flex h-11 items-center gap-3 rounded-md px-2.5 text-sm text-foreground transition-all duration-200 hover:translate-x-0.5 hover:bg-surface-muted"
+          className="group flex h-10 items-center gap-3 rounded-md px-2.5 text-sm text-foreground transition-all duration-200 hover:translate-x-0.5 hover:bg-surface-muted"
         >
           <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-slate-500 to-indigo-600 text-white shadow-sm transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
             <Settings aria-hidden className="size-4" />
@@ -90,7 +90,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
         <Link
           href="/settings/org"
-          className="group flex h-11 items-center gap-3 rounded-md px-2.5 text-sm text-foreground transition-all duration-200 hover:translate-x-0.5 hover:bg-surface-muted"
+          className="group flex h-10 items-center gap-3 rounded-md px-2.5 text-sm text-foreground transition-all duration-200 hover:translate-x-0.5 hover:bg-surface-muted"
         >
           <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-cyan-600 to-violet-600 text-white shadow-sm transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
             <Building2 aria-hidden className="size-4" />
@@ -101,7 +101,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Link
           href="/data-exchange"
           className={cn(
-            "group flex h-11 items-center gap-3 rounded-md px-2.5 text-sm text-foreground transition-all duration-200 hover:translate-x-0.5 hover:bg-surface-muted",
+            "group flex h-10 items-center gap-3 rounded-md px-2.5 text-sm text-foreground transition-all duration-200 hover:translate-x-0.5 hover:bg-surface-muted",
             pathname === "/data-exchange" && "bg-surface-muted font-semibold",
           )}
         >
@@ -125,9 +125,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-background">
-      <div className="hidden lg:block">{sidebar}</div>
+      <div className="sticky top-0 hidden h-screen shrink-0 xl:block">{sidebar}</div>
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 flex lg:hidden">
+        <div className="fixed inset-0 z-40 flex xl:hidden">
           <button
             aria-label="Close navigation"
             className="absolute inset-0 bg-black/30"
@@ -137,11 +137,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-surface px-4">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-surface px-3 lg:px-5">
           <Button
             variant="ghost"
             size="icon"
-            className="bg-gradient-to-br from-blue-500 to-fuchsia-600 text-white shadow-sm transition-all duration-200 hover:scale-105 hover:-rotate-3 lg:hidden"
+            className="bg-gradient-to-br from-blue-500 to-fuchsia-600 text-white shadow-sm transition-all duration-200 hover:scale-105 hover:-rotate-3 xl:hidden"
             onClick={() => setMobileOpen(true)}
             aria-label="Open navigation"
           >
@@ -164,7 +164,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Badge>PUBLIC MVP</Badge>
           </div>
         </header>
-        <main className="p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="p-3 sm:p-4 lg:p-5 2xl:p-6"><div className="workspace-viewport">{children}</div></main>
       </div>
     </div>
   );

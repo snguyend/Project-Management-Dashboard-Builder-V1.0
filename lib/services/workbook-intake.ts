@@ -25,6 +25,6 @@ export function checkWorkbook(candidate: WorkbookCandidate, maxUploadMb: number)
 
   return {
     accepted: true,
-    message: "Ready for Sprint 1 validation and atomic import.",
+    message: "Ready for workbook validation and atomic import.",
   };
 }

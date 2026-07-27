@@ -163,6 +163,17 @@ html.theme-changing a {
   outline-offset: 2px;
 }
 
+.workspace-viewport {
+  width: 100%;
+  min-width: 0;
+}
+
+.workspace-viewport > * {
+  width: 100%;
+  max-width: 1500px;
+  margin-inline: auto;
+}
+
 .dashboard-primary-grid,
 .dashboard-secondary-grid {
   display: grid;
@@ -176,18 +187,18 @@ html.theme-changing a {
   gap: 6px;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 640px) {
   .dashboard-secondary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 1024px) {
   .dashboard-primary-grid {
     grid-template-areas:
-      "health budget"
-      "health risk";
-    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+      "health health"
+      "budget risk";
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .dashboard-health-panel {
@@ -200,6 +211,16 @@ html.theme-changing a {
 
   .dashboard-risk-panel {
     grid-area: risk;
+  }
+
+}
+
+@media (min-width: 1280px) {
+  .dashboard-primary-grid {
+    grid-template-areas:
+      "health budget"
+      "health risk";
+    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
   }
 
   .dashboard-secondary-grid {

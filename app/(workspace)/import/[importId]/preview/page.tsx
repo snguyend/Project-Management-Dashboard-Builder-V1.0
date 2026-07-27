@@ -1,5 +1,6 @@
-import { EmptyState } from "@/components/empty-state";
+import { ImportPreviewLive } from "@/components/import-preview-live";
 
-export default function ImportPreviewPage() {
-  return <EmptyState screen="S4" title="Import Preview" description="Validated add and update counts, warnings, and blocking errors are implemented in Sprint 1." />;
+export default async function ImportPreviewPage({ params }: { params: Promise<{ importId: string }> }) {
+  const { importId } = await params;
+  return <ImportPreviewLive importId={decodeURIComponent(importId)} />;
 }

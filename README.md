@@ -62,9 +62,11 @@ The Phase 1 MVP opens directly to the portfolio dashboard. Email/password authen
 ## Data Exchange Formats
 
 - Import structured portfolio data as Excel `.xlsx` master workbooks. Multiple files can be queued, and each workbook remains an independent atomic import.
+- Browser import parses the five governed sheets, validates required headers, keys, dates, enum/range rules, duplicate codes, and project references, then shows per-entity new/update counts and row-level issues before commit.
+- A clean preview can be committed atomically to the browser portfolio; Import History records validated, failed, cancelled, and committed sessions locally with status/search filters.
 - Apple Numbers files must be exported to `.xlsx` before import.
 - PowerPoint and Apple Keynote are presentation outputs, not structured data inputs.
-- PDF is available through Print / Save PDF. An editable `.pptx` report template is available now and opens in both Microsoft PowerPoint and Apple Keynote; live dashboard-populated presentation export remains a later reporting step. Direct `.key` generation is not browser-portable.
+- PDF is available through Print / Save PDF. The live Reports page generates a dashboard PNG for leadership distribution, and the editable `.pptx` report template opens in both Microsoft PowerPoint and Apple Keynote. Direct `.key` generation is not browser-portable.
 
 ### Enhanced PMO Master Workbook
 

@@ -93,7 +93,7 @@ export function DashboardLive() {
         <div className="flex items-center gap-2"><Badge>LIVE LOCAL DATA</Badge><Button variant="outline" onClick={resetPortfolioData}><RefreshCcw /> Reset workbook sample</Button></div>
       </div>
 
-      <section aria-label="Portfolio KPIs" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
+      <section aria-label="Portfolio KPIs" className="grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-8">
         {kpis.map((kpi) => (
           <div key={kpi.label} className="group rounded-md border bg-surface p-3 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-accent hover:shadow-md">
             <span className={cn("mb-3 flex size-8 items-center justify-center rounded-md bg-gradient-to-br text-white shadow-sm transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3", kpi.tone)}><kpi.icon className="size-4" /></span>

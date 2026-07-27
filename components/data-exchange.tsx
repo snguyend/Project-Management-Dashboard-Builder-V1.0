@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowRight,
   Download,
   FileCheck2,
   FileSpreadsheet,
@@ -9,11 +10,16 @@ import {
   UploadCloud,
   X,
 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { usePortfolioData } from "@/lib/portfolio-store";
+import { saveImportPreview } from "@/lib/services/import-store";
 import { checkWorkbook } from "@/lib/services/workbook-intake";
+import { parseWorkbook } from "@/lib/services/workbook-parser";
 import { cn } from "@/lib/utils";
 
 interface QueuedWorkbook {
@@ -22,6 +28,8 @@ interface QueuedWorkbook {
   size: number;
   accepted: boolean;
   message: string;
+  state: "PROCESSING" | "READY" | "FAILED";
+  previewId?: string;
 }
 
 function formatBytes(bytes: number): string {
@@ -29,24 +37,46 @@ function formatBytes(bytes: number): string {
 }
 
 export function DataExchange({ maxUploadMb }: { maxUploadMb: number }) {
+  const data = usePortfolioData();
+  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [workbooks, setWorkbooks] = useState<QueuedWorkbook[]>([]);
 
-  function addFiles(files: FileList | File[]) {
-    const additions = Array.from(files).map((file) => {
+  async function addFiles(files: FileList | File[]) {
+    const selectedFiles = Array.from(files);
+    const additions = selectedFiles.map((file) => {
       const check = checkWorkbook(file, maxUploadMb);
       return {
         id: `${file.name}-${file.lastModified}-${file.size}`,
         name: file.name,
         size: file.size,
         ...check,
+        state: check.accepted ? "PROCESSING" as const : "FAILED" as const,
       };
     });
     setWorkbooks((current) => [
       ...current.filter((existing) => !additions.some((next) => next.id === existing.id)),
       ...additions,
     ]);
+    await Promise.all(selectedFiles.map(async (file) => {
+      const check = checkWorkbook(file, maxUploadMb);
+      if (!check.accepted) return;
+      const queueId = `${file.name}-${file.lastModified}-${file.size}`;
+      try {
+        const preview = await parseWorkbook(file, data);
+        saveImportPreview(preview);
+        setWorkbooks((current) => current.map((workbook) => workbook.id === queueId ? {
+          ...workbook,
+          accepted: preview.status === "VALIDATED",
+          state: preview.status === "VALIDATED" ? "READY" : "FAILED",
+          message: preview.status === "VALIDATED" ? `${preview.counts.reduce((sum, count) => sum + count.total, 0)} rows validated; review before commit.` : `${preview.issues.filter((issue) => issue.severity === "BLOCKING").length} blocking errors found.`,
+          previewId: preview.id,
+        } : workbook));
+      } catch (error) {
+        setWorkbooks((current) => current.map((workbook) => workbook.id === queueId ? { ...workbook, accepted: false, state: "FAILED", message: error instanceof Error ? error.message : "Workbook validation failed." } : workbook));
+      }
+    }));
   }
 
   return (
@@ -67,9 +97,7 @@ export function DataExchange({ maxUploadMb }: { maxUploadMb: number }) {
               Use `.xlsx`. Apple Numbers must export to Excel first; PowerPoint and Keynote are report outputs, not data imports.
             </p>
           </div>
-          <a href="/templates/PMO-Master-Workbook.xlsx" download className="group inline-flex h-9 items-center justify-center gap-2 rounded-md border bg-surface px-3 text-sm font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-accent hover:bg-surface-muted hover:shadow-md">
-            <Download className="size-4 transition-transform duration-200 group-hover:translate-y-0.5" /> Download master template
-          </a>
+          <div className="flex flex-wrap gap-2"><Link href="/import/history" className="inline-flex h-9 items-center justify-center gap-2 rounded-md border bg-surface px-3 text-sm font-semibold shadow-sm transition-colors hover:bg-surface-muted">Import history <ArrowRight className="size-4" /></Link><a href="/templates/PMO-Master-Workbook.xlsx" download className="group inline-flex h-9 items-center justify-center gap-2 rounded-md border bg-surface px-3 text-sm font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-accent hover:bg-surface-muted hover:shadow-md"><Download className="size-4 transition-transform duration-200 group-hover:translate-y-0.5" /> Download master template</a></div>
         </div>
         <div
           className={cn(
@@ -112,12 +140,13 @@ export function DataExchange({ maxUploadMb }: { maxUploadMb: number }) {
             <ul className="divide-y">
               {workbooks.map((workbook) => (
                 <li key={workbook.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                  {workbook.accepted ? <FileCheck2 className="size-5 text-accent" /> : <X className="size-5 text-rag-red" />}
+                  {workbook.state === "PROCESSING" ? <UploadCloud className="size-5 animate-pulse text-accent" /> : workbook.accepted ? <FileCheck2 className="size-5 text-accent" /> : <X className="size-5 text-rag-red" />}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{workbook.name}</p>
                     <p className="text-xs text-muted">{formatBytes(workbook.size)} · {workbook.message}</p>
                   </div>
-                  <Badge>{workbook.accepted ? "ACCEPTED" : "REJECTED"}</Badge>
+                  <Badge>{workbook.state}</Badge>
+                  {workbook.previewId && <Button variant="outline" onClick={() => router.push(`/import/${workbook.previewId}/preview`)}>Review <ArrowRight /></Button>}
                 </li>
               ))}
             </ul>
@@ -150,7 +179,7 @@ export function DataExchange({ maxUploadMb }: { maxUploadMb: number }) {
           <div className="rounded-md border bg-surface p-5">
             <FileText aria-hidden className="mb-4 size-6" />
             <h3 className="font-semibold">PDF report</h3>
-            <p className="mt-2 min-h-12 text-sm text-muted">Save the current workspace as a PDF while the formatted portfolio exporter is completed.</p>
+            <p className="mt-2 min-h-12 text-sm text-muted">Print the current workspace or save it as a PDF using the browser print dialog.</p>
             <Button className="group mt-4 w-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md" onClick={() => window.print()}><Download className="transition-transform duration-200 group-hover:translate-y-0.5" /> Print / Save PDF</Button>
           </div>
           <div className="rounded-md border bg-surface p-5">
